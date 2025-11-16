@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP Dashboard - Enhanced | Muhammad Azri Ishak</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f9fafb;
+            --bg-gradient-start: #667eea;
+            --bg-gradient-end: #764ba2;
+            --text-primary: #1e3a8a;
+            --text-secondary: #6b7280;
+            --text-tertiary: #374151;
+            --border-color: #e5e7eb;
+            --accent-primary: #0d9488;
+            --accent-hover: #0f766e;
+            --success: #10b981;
+            --warning: #fbbf24;
+            --danger: #ef4444;
+            --card-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        [data-theme="dark"] {
+            --bg-primary: #1f2937;
+            --bg-secondary: #111827;
+            --bg-gradient-start: #1e293b;
+            --bg-gradient-end: #0f172a;
+            --text-primary: #f3f4f6;
+            --text-secondary: #d1d5db;
+            --text-tertiary: #9ca3af;
+            --border-color: #374151;
+            --card-shadow: 0 5px 15px rgba(0,0,0,0.4);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+            min-height: 100vh;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .container { max-width: 1600px; margin: 0 auto; }
+        
+        .header {
+            background: var(--bg-primary);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: var(--card-shadow);
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeInDown 0.6s ease;
+            position: relative;
+        }
+        
+        .header h1 { color: var(--text-primary); font-size: 2.5rem; margin-bottom: 10px; }
+        .header p { color: var(--text-secondary); font-size: 1.1rem; }
+        .header .author { margin-top: 15px; font-size: 0.95rem; color: var(--text-tertiary); }
+        
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--accent-primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        
+        .theme-toggle:hover { background: var(--accent-hover); transform: scale(1.05); }
+        
+        .upload-section {
+            background: var(--bg-primary);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 30px;
+            text-align: center;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        .upload-area {
+            border: 3px dashed var(--accent-primary);
+            border-radius: 10px;
+            padding: 60px 40px;
+            background: var(--bg-secondary);
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover { background: rgba(13, 148, 136, 0.1); border-color: var(--accent-hover); }
+        .upload-area.dragging { background: rgba(13, 148, 136, 0.2); border-color: #14b8a6; transform: scale(1.02); }
+        
+        .upload-icon { font-size: 4rem; color: var(--accent-primary); margin-bottom: 15px; }
+        .upload-text { font-size: 1.3rem; color: var(--text-primary); font-weight: 600; margin-bottom: 10px; }
+        .upload-subtext { color: var(--text-secondary); font-size: 0.95rem; }
+        .file-input { display: none; }
+        
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 5px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary { background: var(--accent-primary); color: white; }
+        .btn-primary:hover { background: var(--accent-hover); transform: translateY(-2px); }
+        .btn-secondary { background: #6366f1; color: white; }
+        .btn-secondary:hover { background: #4f46e5; transform: translateY(-2px); }
+        .btn-outline { background: transparent; border: 2px solid var(--text-primary); color: var(--text-primary); }
+        .btn-outline:hover { background: var(--text-primary); color: var(--bg-primary); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #059669; }
+        
+        .dashboard-controls {
+            background: var(--bg-primary);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 30px;
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .control-group { display: flex; flex-direction: column; }
+        .control-group label { color: var(--text-primary); font-weight: 600; margin-bottom: 8px; font-size: 0.9rem; }
+        
+        .control-group select,
+        .control-group input {
+            padding: 10px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+        
+        .search-box { position: relative; }
+        .search-box input { width: 100%; padding-left: 40px; }
+        .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); }
+        
+        .dashboard { display: none; animation: fadeIn 0.8s ease; }
+        .dashboard.active { display: block; }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .kpi-card {
+            background: var(--bg-primary);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s;
+            cursor: pointer;
+        }
+        
+        .kpi-card:hover { transform: translateY(-5px); }
+        .kpi-icon { font-size: 2.5rem; margin-bottom: 10px; }
+        .kpi-label { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 5px; }
+        .kpi-value { color: var(--text-primary); font-size: 2rem; font-weight: bold; }
+        .kpi-change { font-size: 0.85rem; margin-top: 5px; color: var(--success); }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background: var(--bg-primary);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .chart-card h3 { color: var(--text-primary); margin-bottom: 20px; }
+        .chart-container { position: relative; height: 300px; }
+        
+        .data-section {
+            background: var(--bg-primary);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 30px;
+            overflow-x: auto;
+        }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th { background: var(--text-primary); color: white; padding: 12px; text-align: left; cursor: pointer; user-select: none; }
+        th:hover { background: var(--accent-primary); }
+        td { padding: 10px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-tertiary); }
+        tr:hover { background: var(--bg-secondary); }
+        
+        .status-badge { padding: 4px 12px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; }
+        .status-paid { background: #d1fae5; color: #065f46; }
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .status-overdue { background: #fee2e2; color: #991b1b; }
+        
+        .loading { display: none; text-align: center; padding: 40px; color: white; }
+        .loading.active { display: block; }
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.8rem; }
+            .charts-grid, .kpi-grid, .controls-grid { grid-template-columns: 1fr; }
+            .theme-toggle { position: static; margin-top: 15px; }
+        }
+        
+        .alert { padding: 15px; border-radius: 8px; margin: 20px 0; font-weight: 500; }
+        .alert-success { background: #d1fae5; color: #065f46; border: 1px solid var(--success); }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid var(--danger); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="theme-toggle" id="themeBtn">🌓 Toggle Theme</button>
+            <h1>📊 Advanced AP Performance Dashboard</h1>
+            <p>AI-Powered Financial Analysis & Intelligence Platform</p>
+            <p class="author"><strong>Created by Muhammad Azri Bin Ishak</strong> | v3.1 ENHANCED ✅</p>
+        </div>
+        
+        <div class="upload-section" id="uploadSection">
+            <h2 style="color: var(--text-primary); margin-bottom: 20px;">Get Started</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 30px;">Upload your invoice Excel file for comprehensive analytics</p>
+            
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">Drop Excel File Here</div>
+                <div class="upload-subtext">or click to browse</div>
+                <div style="margin-top: 15px; color: var(--text-secondary); font-size: 0.85rem;">
+                    Supported: .xlsx, .xls | Max 10MB
+                </div>
+            </div>
+            
+            <input type="file" id="fileInput" class="file-input" accept=".xlsx,.xls">
+            
+            <div style="margin-top: 20px;">
+                <button class="btn btn-primary" id="chooseFileBtn">
+                    📂 Choose File
+                </button>
+                <button class="btn btn-secondary" id="downloadTemplateBtn">
+                    📥 Download Sample Template
+                </button>
+            </div>
+            
+            <div id="fileInfo" style="margin-top: 20px;"></div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing with AI analytics...</p>
+        </div>
+        
+        <div class="dashboard" id="dashboard">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <button class="btn btn-outline" id="resetBtn">🔄 Upload New File</button>
+                <button class="btn btn-secondary" id="pdfBtn">📄 Export PDF</button>
+                <button class="btn btn-success" id="excelBtn">📊 Export Excel</button>
+            </div>
+            
+            <div class="dashboard-controls">
+                <h3 style="color: var(--text-primary); margin-bottom: 15px;">🔍 Advanced Filters</h3>
+                <div class="controls-grid">
+                    <div class="control-group">
+                        <label>Date Range</label>
+                        <select id="dateFilter">
+                            <option value="all">All Time</option>
+                            <option value="week">This Week</option>
+                            <option value="month" selected>This Month</option>
+                            <option value="quarter">This Quarter</option>
+                            <option value="year">This Year</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Status</label>
+                        <select id="statusFilter">
+                            <option value="all">All Status</option>
+                            <option value="paid">Paid</option>
+                            <option value="pending">Pending</option>
+                            <option value="overdue">Overdue</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Supplier</label>
+                        <select id="supplierFilter">
+                            <option value="all">All Suppliers</option>
+                        </select>
+                    </div>
+                    <div class="control-group search-box">
+                        <label>Search</label>
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchInput" placeholder="Search...">
+                    </div>
+                </div>
+                <button class="btn btn-primary" id="applyFiltersBtn">Apply Filters</button>
+                <button class="btn btn-outline" id="clearFiltersBtn">Clear All</button>
+                <span id="filterCount" style="margin-left: 15px; color: var(--text-secondary);"></span>
+            </div>
+            
+            <div class="kpi-grid" id="kpiGrid"></div>
+            
+            <div class="charts-grid">
+                <div class="chart-card"><h3>Payment Status</h3><div class="chart-container"><canvas id="statusChart"></canvas></div></div>
+                <div class="chart-card"><h3>Spend by Category</h3><div class="chart-container"><canvas id="categoryChart"></canvas></div></div>
+                <div class="chart-card"><h3>Top Suppliers</h3><div class="chart-container"><canvas id="supplierChart"></canvas></div></div>
+                <div class="chart-card"><h3>Monthly Trend</h3><div class="chart-container"><canvas id="trendChart"></canvas></div></div>
+            </div>
+            
+            <div class="data-section">
+                <h3 style="color: var(--text-primary); margin-bottom: 15px;">Transaction Data</h3>
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th id="sortInvoice">Invoice</th>
+                            <th id="sortDate">Date</th>
+                            <th id="sortSupplier">Supplier</th>
+                            <th id="sortAmount">Amount</th>
+                            <th id="sortStatus">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ============================================
+        // GLOBAL VARIABLES
+        // ============================================
+        let data = null;
+        let filtered = null;
+        let charts = {};
+        let sort = {col: null, dir: 'asc'};
+        
+        console.log('🚀 Dashboard v3.1 ENHANCED - Script loaded');
+        
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('✅ DOM loaded, initializing...');
+            initializeDashboard();
+        });
+        
+        function initializeDashboard() {
+            console.log('🔧 Initializing dashboard...');
+            
+            // Load theme
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            console.log('✓ Theme loaded:', savedTheme);
+            
+            // Setup all event listeners
+            setupEventListeners();
+            
+            console.log('✅ Dashboard initialized successfully');
+        }
+        
+        // ============================================
+        // EVENT LISTENERS SETUP
+        // ============================================
+        function setupEventListeners() {
+            console.log('🔗 Setting up event listeners...');
+            
+            // Theme toggle
+            const themeBtn = document.getElementById('themeBtn');
+            if (themeBtn) {
+                themeBtn.addEventListener('click', toggleTheme);
+                console.log('✓ Theme button');
+            }
+            
+            // File upload elements
+            const uploadArea = document.getElementById('uploadArea');
+            const fileInput = document.getElementById('fileInput');
+            const chooseFileBtn = document.getElementById('chooseFileBtn');
+            
+            if (uploadArea && fileInput) {
+                uploadArea.addEventListener('click', () => fileInput.click());
+                uploadArea.addEventListener('dragover', handleDragOver);
+                uploadArea.addEventListener('dragleave', handleDragLeave);
+                uploadArea.addEventListener('drop', handleDrop);
+                fileInput.addEventListener('change', handleFileSelect);
+                console.log('✓ Upload area');
+            }
+            
+            if (chooseFileBtn) {
+                chooseFileBtn.addEventListener('click', () => fileInput.click());
+                console.log('✓ Choose file button');
+            }
+            
+            // Download template
+            const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
+            if (downloadTemplateBtn) {
+                downloadTemplateBtn.addEventListener('click', downloadTemplate);
+                console.log('✓ Download template button');
+            }
+            
+            // Reset button - CRITICAL!
+            const resetBtn = document.getElementById('resetBtn');
+            if (resetBtn) {
+                resetBtn.addEventListener('click', resetDashboard);
+                console.log('✓ RESET BUTTON ⭐');
+            } else {
+                console.error('❌ Reset button NOT found!');
+            }
+            
+            // Export buttons
+            const pdfBtn = document.getElementById('pdfBtn');
+            const excelBtn = document.getElementById('excelBtn');
+            if (pdfBtn) {
+                pdfBtn.addEventListener('click', exportToPDF);
+                console.log('✓ PDF export');
+            }
+            if (excelBtn) {
+                excelBtn.addEventListener('click', exportToExcel);
+                console.log('✓ Excel export');
+            }
+            
+            // Filter buttons
+            const applyFiltersBtn = document.getElementById('applyFiltersBtn');
+            const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+            if (applyFiltersBtn) {
+                applyFiltersBtn.addEventListener('click', applyFilters);
+                console.log('✓ Apply filters');
+            }
+            if (clearFiltersBtn) {
+                clearFiltersBtn.addEventListener('click', clearFilters);
+                console.log('✓ Clear filters');
+            }
+            
+            // Filter change events
+            const dateFilter = document.getElementById('dateFilter');
+            const statusFilter = document.getElementById('statusFilter');
+            const supplierFilter = document.getElementById('supplierFilter');
+            const searchInput = document.getElementById('searchInput');
+            
+            if (dateFilter) dateFilter.addEventListener('change', applyFilters);
+            if (statusFilter) statusFilter.addEventListener('change', applyFilters);
+            if (supplierFilter) supplierFilter.addEventListener('change', applyFilters);
+            if (searchInput) {
+                // Use debounce for search to avoid too many updates
+                let searchTimeout;
+                searchInput.addEventListener('keyup', () => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(applyFilters, 300);
+                });
+            }
+            
+            console.log('✅ All event listeners ready');
+        }
+        
+        // ============================================
+        // THEME TOGGLE
+        // ============================================
+        function toggleTheme() {
+            console.log('🌓 Toggling theme...');
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme') || 'light';
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            console.log('✓ Theme changed to:', newTheme);
+            
+            // Update charts if dashboard is active
+            if (filtered && charts) {
+                updateCharts();
+            }
+        }
+        
+        // ============================================
+        // FILE UPLOAD HANDLERS
+        // ============================================
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const uploadArea = document.getElementById('uploadArea');
+            uploadArea.classList.add('dragging');
+        }
+        
+        function handleDragLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const uploadArea = document.getElementById('uploadArea');
+            uploadArea.classList.remove('dragging');
+        }
+        
+        function handleDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const uploadArea = document.getElementById('uploadArea');
+            uploadArea.classList.remove('dragging');
+            
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                console.log('📁 File dropped:', e.dataTransfer.files[0].name);
+                processFile(e.dataTransfer.files[0]);
+            }
+        }
+        
+        function handleFileSelect(e) {
+            if (e.target.files && e.target.files[0]) {
+                console.log('📁 File selected:', e.target.files[0].name);
+                processFile(e.target.files[0]);
+            }
+        }
+        
+        // ============================================
+        // FILE PROCESSING
+        // ============================================
+        function processFile(file) {
+            console.log('⚙️ Processing file:', file.name, '| Size:', (file.size/1024).toFixed(1), 'KB');
+            
+            // Validate file type
+            if (!file.name.match(/\.(xlsx|xls)$/i)) {
+                showError('Please upload an Excel file (.xlsx or .xls)');
+                return;
+            }
+            
+            // Validate file size (10MB max)
+            if (file.size > 10 * 1024 * 1024) {
+                showError('File too large! Maximum size is 10MB');
+                return;
+            }
+            
+            // Show file info
+            document.getElementById('fileInfo').innerHTML = 
+                `<div class="alert alert-success">✅ ${file.name} (${(file.size/1024).toFixed(1)} KB) - Processing...</div>`;
+            
+            // Show loading, hide upload
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('uploadSection').style.display = 'none';
+            
+            // Read file
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    console.log('📖 Reading Excel data...');
+                    const workbook = XLSX.read(new Uint8Array(e.target.result), {type: 'array'});
+                    
+                    if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                        throw new Error('No sheets found in Excel file');
+                    }
+                    
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    data = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    if (!data || data.length === 0) {
+                        throw new Error('Excel sheet is empty or has no data');
+                    }
+                    
+                    console.log('✅ Data loaded:', data.length, 'records');
+                    console.log('Sample record:', data[0]);
+                    
+                    // Initialize filtered data
+                    filtered = [...data];
+                    
+                    // Populate filters and generate dashboard
+                    populateFilters();
+                    generateDashboard();
+                    
+                    // Hide loading, show dashboard
+                    document.getElementById('loading').classList.remove('active');
+                    document.getElementById('dashboard').classList.add('active');
+                    
+                    console.log('✅ Dashboard ready!');
+                    
+                } catch(err) {
+                    console.error('❌ Error processing file:', err);
+                    showError('Error processing file: ' + err.message);
+                    resetDashboard(true); // true = skip confirmation
+                }
+            };
+            
+            reader.onerror = function(err) {
+                console.error('❌ FileReader error:', err);
+                showError('Error reading file');
+                resetDashboard(true);
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // ============================================
+        // DASHBOARD RESET - CRITICAL FUNCTION
+        // ============================================
+        function resetDashboard(skipConfirm = false) {
+            console.log('🔄 Reset dashboard called | skipConfirm:', skipConfirm);
+            
+            if (!skipConfirm) {
+                const confirmed = confirm('⚠️ Upload a new file? Current data will be lost.');
+                if (!confirmed) {
+                    console.log('Reset cancelled by user');
+                    return;
+                }
+            }
+            
+            console.log('▶️ Resetting dashboard...');
+            
+            try {
+                // Hide dashboard
+                const dashboard = document.getElementById('dashboard');
+                if (dashboard) {
+                    dashboard.classList.remove('active');
+                    console.log('✓ Dashboard hidden');
+                }
+                
+                // Hide loading
+                const loading = document.getElementById('loading');
+                if (loading) {
+                    loading.classList.remove('active');
+                    console.log('✓ Loading hidden');
+                }
+                
+                // Show upload section
+                const uploadSection = document.getElementById('uploadSection');
+                if (uploadSection) {
+                    uploadSection.style.display = 'block';
+                    console.log('✓ Upload section shown');
+                }
+                
+                // Clear file input
+                const fileInput = document.getElementById('fileInput');
+                if (fileInput) {
+                    fileInput.value = '';
+                    console.log('✓ File input cleared');
+                }
+                
+                // Clear file info
+                const fileInfo = document.getElementById('fileInfo');
+                if (fileInfo) {
+                    fileInfo.innerHTML = '';
+                    console.log('✓ File info cleared');
+                }
+                
+                // Reset global data
+                data = null;
+                filtered = null;
+                sort = {col: null, dir: 'asc'};
+                console.log('✓ Data variables reset');
+                
+                // Destroy all charts
+                Object.keys(charts).forEach(key => {
+                    if (charts[key] && typeof charts[key].destroy === 'function') {
+                        charts[key].destroy();
+                    }
+                });
+                charts = {};
+                console.log('✓ Charts destroyed');
+                
+                // Clear DOM content
+                const kpiGrid = document.getElementById('kpiGrid');
+                const tableBody = document.getElementById('tableBody');
+                const supplierFilter = document.getElementById('supplierFilter');
+                const filterCount = document.getElementById('filterCount');
+                
+                if (kpiGrid) kpiGrid.innerHTML = '';
+                if (tableBody) tableBody.innerHTML = '';
+                if (supplierFilter) supplierFilter.innerHTML = '<option value="all">All Suppliers</option>';
+                if (filterCount) filterCount.textContent = '';
+                console.log('✓ DOM content cleared');
+                
+                // Reset filters
+                const dateFilter = document.getElementById('dateFilter');
+                const statusFilter = document.getElementById('statusFilter');
+                const searchInput = document.getElementById('searchInput');
+                
+                if (dateFilter) dateFilter.value = 'month';
+                if (statusFilter) statusFilter.value = 'all';
+                if (supplierFilter) supplierFilter.value = 'all';
+                if (searchInput) searchInput.value = '';
+                console.log('✓ Filters reset');
+                
+                console.log('✅ RESET COMPLETE!');
+                
+            } catch(err) {
+                console.error('❌ Error during reset:', err);
+                alert('Error resetting dashboard: ' + err.message);
+            }
+        }
+        
+        // ============================================
+        // FILTERS
+        // ============================================
+        function populateFilters() {
+            console.log('📋 Populating filters...');
+            
+            // Get unique suppliers
+            const suppliers = [...new Set(data.map(r => r.Supplier_Name || 'Unknown'))].sort();
+            
+            const supplierFilter = document.getElementById('supplierFilter');
+            supplierFilter.innerHTML = '<option value="all">All Suppliers</option>' + 
+                suppliers.map(s => `<option value="${s}">${s}</option>`).join('');
+            
+            console.log('✓ Filters populated | Suppliers:', suppliers.length);
+        }
+        
+        function applyFilters() {
+            console.log('🔍 Applying filters...');
+            
+            if (!data) {
+                console.warn('No data to filter');
+                return;
+            }
+            
+            // Start with all data
+            filtered = [...data];
+            
+            // Get filter values
+            const dateFilter = document.getElementById('dateFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const supplierFilter = document.getElementById('supplierFilter').value;
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            
+            // Apply date filter
+            if (dateFilter !== 'all') {
+                const now = new Date();
+                filtered = filtered.filter(r => {
+                    const d = parseDate(r.Date);
+                    if (!d) return false;
+                    const diff = (now - d) / (1000 * 60 * 60 * 24);
+                    if (dateFilter === 'week') return diff <= 7;
+                    if (dateFilter === 'month') return diff <= 30;
+                    if (dateFilter === 'quarter') return diff <= 90;
+                    if (dateFilter === 'year') return diff <= 365;
+                    return true;
+                });
+            }
+            
+            // Apply status filter
+            if (statusFilter !== 'all') {
+                filtered = filtered.filter(r => 
+                    (r.Payment_Status || '').toLowerCase() === statusFilter.toLowerCase()
+                );
+            }
+            
+            // Apply supplier filter
+            if (supplierFilter !== 'all') {
+                filtered = filtered.filter(r => r.Supplier_Name === supplierFilter);
+            }
+            
+            // Apply search
+            if (searchText) {
+                filtered = filtered.filter(r => {
+                    const searchableText = [
+                        r.Invoice_No || '',
+                        r.Supplier_Name || '',
+                        r.Category || '',
+                        r.Department || ''
+                    ].join(' ').toLowerCase();
+                    return searchableText.includes(searchText);
+                });
+            }
+            
+            // Update filter count
+            const filterCount = document.getElementById('filterCount');
+            if (filterCount) {
+                filterCount.textContent = `Showing ${filtered.length} of ${data.length} records`;
+            }
+            
+            console.log('✓ Filters applied | Results:', filtered.length);
+            
+            // Regenerate dashboard with filtered data
+            generateDashboard();
+        }
+        
+        function clearFilters() {
+            console.log('🧹 Clearing filters...');
+            
+            document.getElementById('dateFilter').value = 'all';
+            document.getElementById('statusFilter').value = 'all';
+            document.getElementById('supplierFilter').value = 'all';
+            document.getElementById('searchInput').value = '';
+            
+            if (data) {
+                filtered = [...data];
+                document.getElementById('filterCount').textContent = `Showing ${data.length} of ${data.length} records`;
+                generateDashboard();
+            }
+            
+            console.log('✓ Filters cleared');
+        }
+        
+        // ============================================
+        // DATE PARSING
+        // ============================================
+        function parseDate(d) {
+            if (!d) return null;
+            
+            try {
+                // String date
+                if (typeof d === 'string') {
+                    const date = new Date(d);
+                    return isNaN(date) ? null : date;
+                }
+                
+                // Excel serial number
+                if (typeof d === 'number') {
+                    const dt = XLSX.SSF.parse_date_code(d);
+                    return new Date(dt.y, dt.m - 1, dt.d);
+                }
+                
+                // Already a date
+                if (d instanceof Date) {
+                    return isNaN(d) ? null : d;
+                }
+            } catch(e) {
+                console.warn('Date parse error:', e);
+            }
+            
+            return null;
+        }
+        
+        // ============================================
+        // DASHBOARD GENERATION
+        // ============================================
+        function generateDashboard() {
+            console.log('📊 Generating dashboard...');
+            
+            if (!filtered || filtered.length === 0) {
+                console.warn('No data to display');
+                return;
+            }
+            
+            // Calculate KPIs
+            const totalInvoices = filtered.length;
+            const totalAmount = filtered.reduce((sum, r) => sum + (parseFloat(r.Amount_RM) || 0), 0);
+            const paidCount = filtered.filter(r => r.Payment_Status === 'Paid').length;
+            const pendingCount = filtered.filter(r => r.Payment_Status === 'Pending').length;
+            const overdueCount = filtered.filter(r => r.Payment_Status === 'Overdue').length;
+            
+            const paymentRate = totalInvoices > 0 ? Math.round((paidCount / totalInvoices) * 100) : 0;
+            
+            const daysData = filtered.filter(r => r.Days_to_Pay && r.Days_to_Pay > 0);
+            const avgDays = daysData.length > 0 
+                ? Math.round(daysData.reduce((sum, r) => sum + r.Days_to_Pay, 0) / daysData.length)
+                : 0;
+            
+            // Generate KPI cards
+            const kpiGrid = document.getElementById('kpiGrid');
+            kpiGrid.innerHTML = `
+                <div class="kpi-card">
+                    <div class="kpi-icon">📝</div>
+                    <div class="kpi-label">Total Invoices</div>
+                    <div class="kpi-value">${totalInvoices.toLocaleString()}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">💰</div>
+                    <div class="kpi-label">Total Amount</div>
+                    <div class="kpi-value">RM ${totalAmount.toLocaleString('en-MY', {minimumFractionDigits: 0, maximumFractionDigits: 0})}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">✅</div>
+                    <div class="kpi-label">Payment Rate</div>
+                    <div class="kpi-value">${paymentRate}%</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">⏱️</div>
+                    <div class="kpi-label">Avg Payment Days</div>
+                    <div class="kpi-value">${avgDays}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">⚠️</div>
+                    <div class="kpi-label">Pending</div>
+                    <div class="kpi-value">${pendingCount}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">🔴</div>
+                    <div class="kpi-label">Overdue</div>
+                    <div class="kpi-value">${overdueCount}</div>
+                </div>
+            `;
+            
+            console.log('✓ KPIs generated');
+            
+            // Update charts and table
+            updateCharts();
+            populateTable();
+            
+            console.log('✅ Dashboard generated');
+        }
+        
+        // ============================================
+        // CHARTS
+        // ============================================
+        function updateCharts() {
+            console.log('📈 Updating charts...');
+            
+            if (!filtered) return;
+            
+            // Status Distribution Chart
+            const paidCount = filtered.filter(r => r.Payment_Status === 'Paid').length;
+            const pendingCount = filtered.filter(r => r.Payment_Status === 'Pending').length;
+            const overdueCount = filtered.filter(r => r.Payment_Status === 'Overdue').length;
+            
+            if (charts.status) charts.status.destroy();
+            charts.status = new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Paid', 'Pending', 'Overdue'],
+                    datasets: [{
+                        data: [paidCount, pendingCount, overdueCount],
+                        backgroundColor: ['#10b981', '#fbbf24', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+            
+            // Category Chart
+            const categories = {};
+            filtered.forEach(r => {
+                const cat = r.Category || 'Unknown';
+                categories[cat] = (categories[cat] || 0) + (parseFloat(r.Amount_RM) || 0);
+            });
+            
+            if (charts.category) charts.category.destroy();
+            charts.category = new Chart(document.getElementById('categoryChart'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(categories),
+                    datasets: [{
+                        label: 'Amount (RM)',
+                        data: Object.values(categories),
+                        backgroundColor: '#667eea'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+            
+            // Top Suppliers Chart
+            const suppliers = {};
+            filtered.forEach(r => {
+                const sup = r.Supplier_Name || 'Unknown';
+                suppliers[sup] = (suppliers[sup] || 0) + (parseFloat(r.Amount_RM) || 0);
+            });
+            const top10Suppliers = Object.entries(suppliers)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+            
+            if (charts.supplier) charts.supplier.destroy();
+            charts.supplier = new Chart(document.getElementById('supplierChart'), {
+                type: 'bar',
+                data: {
+                    labels: top10Suppliers.map(s => s[0]),
+                    datasets: [{
+                        label: 'Total Spend (RM)',
+                        data: top10Suppliers.map(s => s[1]),
+                        backgroundColor: '#0d9488'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+            
+            // Monthly Trend Chart
+            const months = {};
+            filtered.forEach(r => {
+                const d = parseDate(r.Date);
+                if (d) {
+                    const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                    months[monthKey] = (months[monthKey] || 0) + 1;
+                }
+            });
+            const sortedMonths = Object.entries(months).sort();
+            
+            if (charts.trend) charts.trend.destroy();
+            charts.trend = new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: sortedMonths.map(m => m[0]),
+                    datasets: [{
+                        label: 'Invoice Count',
+                        data: sortedMonths.map(m => m[1]),
+                        borderColor: '#1e3a8a',
+                        backgroundColor: 'rgba(30, 58, 138, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+            
+            console.log('✓ Charts updated');
+        }
+        
+        // ============================================
+        // TABLE
+        // ============================================
+        function populateTable() {
+            console.log('📋 Populating table...');
+            
+            const tbody = document.getElementById('tableBody');
+            const displayLimit = 100; // Show first 100 records
+            
+            tbody.innerHTML = filtered.slice(0, displayLimit).map(r => {
+                const date = parseDate(r.Date);
+                const dateStr = date ? date.toISOString().split('T')[0] : 'N/A';
+                const amount = parseFloat(r.Amount_RM) || 0;
+                const status = (r.Payment_Status || 'unknown').toLowerCase();
+                
+                return `
+                    <tr>
+                        <td>${r.Invoice_No || 'N/A'}</td>
+                        <td>${dateStr}</td>
+                        <td>${r.Supplier_Name || 'N/A'}</td>
+                        <td>RM ${amount.toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                        <td><span class="status-badge status-${status}">${r.Payment_Status || 'N/A'}</span></td>
+                    </tr>
+                `;
+            }).join('');
+            
+            if (filtered.length > displayLimit) {
+                tbody.innerHTML += `
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 20px;">
+                            Showing first ${displayLimit} of ${filtered.length} records
+                        </td>
+                    </tr>
+                `;
+            }
+            
+            console.log('✓ Table populated | Rows:', Math.min(displayLimit, filtered.length));
+        }
+        
+        // ============================================
+        // EXPORT FUNCTIONS
+        // ============================================
+        function exportToExcel() {
+            console.log('📊 Exporting to Excel...');
+            
+            if (!filtered || filtered.length === 0) {
+                alert('❌ No data to export!');
+                return;
+            }
+            
+            try {
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filtered), 'Filtered Data');
+                
+                const timestamp = new Date().toISOString().slice(0, 10);
+                const filename = `AP_Export_${timestamp}.xlsx`;
+                
+                XLSX.writeFile(wb, filename);
+                
+                console.log('✅ Excel exported:', filename);
+                alert('✅ Excel file exported successfully!');
+                
+            } catch(err) {
+                console.error('❌ Export error:', err);
+                alert('❌ Error exporting Excel: ' + err.message);
+            }
+        }
+        
+        function exportToPDF() {
+            console.log('📄 Exporting to PDF...');
+            
+            if (!filtered || filtered.length === 0) {
+                alert('❌ No data to export!');
+                return;
+            }
+            
+            const dashboard = document.getElementById('dashboard');
+            
+            html2canvas(dashboard, {
+                scale: 2,
+                logging: false,
+                useCORS: true
+            }).then(canvas => {
+                try {
+                    const {jsPDF} = window.jspdf;
+                    const pdf = new jsPDF('p', 'mm', 'a4');
+                    
+                    const imgData = canvas.toDataURL('image/png');
+                    const imgWidth = 210; // A4 width in mm
+                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                    
+                    let heightLeft = imgHeight;
+                    let position = 0;
+                    
+                    // Add first page
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= 297; // A4 height
+                    
+                    // Add additional pages if needed
+                    while (heightLeft > 0) {
+                        position = heightLeft - imgHeight;
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                        heightLeft -= 297;
+                    }
+                    
+                    const timestamp = new Date().toISOString().slice(0, 10);
+                    const filename = `AP_Dashboard_${timestamp}.pdf`;
+                    
+                    pdf.save(filename);
+                    
+                    console.log('✅ PDF exported:', filename);
+                    alert('✅ PDF exported successfully!');
+                    
+                } catch(err) {
+                    console.error('❌ PDF generation error:', err);
+                    alert('❌ Error generating PDF: ' + err.message);
+                }
+            }).catch(err => {
+                console.error('❌ Canvas generation error:', err);
+                alert('❌ Error creating PDF: ' + err.message);
+            });
+        }
+        
+        // ============================================
+        // TEMPLATE DOWNLOAD
+        // ============================================
+        function downloadTemplate() {
+            console.log('📥 Downloading sample template...');
+            
+            const sampleData = [
+                ['Invoice_No', 'Date', 'Supplier_Name', 'Category', 'Amount_RM', 'Payment_Status', 'Days_to_Pay', 'Department'],
+                ['INV-2024-001', '2024-01-05', 'Tech Components Sdn Bhd', 'Raw Materials', 15420.50, 'Paid', 23, 'Production'],
+                ['INV-2024-002', '2024-01-08', 'Logistics Express', 'Freight', 3240.00, 'Paid', 24, 'Operations'],
+                ['INV-2024-003', '2024-01-10', 'Power Supply Co', 'Utilities', 8950.75, 'Paid', 26, 'Facilities'],
+                ['INV-2024-004', '2024-01-12', 'Office Solutions', 'Office Supplies', 1250.00, 'Pending', 0, 'Administration'],
+                ['INV-2024-005', '2024-01-15', 'Quality Testing Lab', 'Services', 4500.00, 'Paid', 26, 'Quality'],
+                ['INV-2024-006', '2024-01-18', 'Metal Suppliers Inc', 'Raw Materials', 22350.00, 'Overdue', 45, 'Production'],
+                ['INV-2024-007', '2024-01-20', 'IT Services Pro', 'IT Services', 6800.00, 'Paid', 25, 'IT'],
+                ['INV-2024-008', '2024-01-22', 'Maintenance Plus', 'Maintenance', 3100.50, 'Pending', 0, 'Facilities'],
+                ['INV-2024-009', '2024-01-25', 'Packaging World', 'Packaging', 5640.25, 'Paid', 25, 'Production'],
+                ['INV-2024-010', '2024-01-28', 'Security Services', 'Services', 2800.00, 'Pending', 0, 'Security']
+            ];
+            
+            try {
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.aoa_to_sheet(sampleData);
+                
+                // Set column widths
+                ws['!cols'] = [
+                    {wch: 15}, // Invoice_No
+                    {wch: 12}, // Date
+                    {wch: 25}, // Supplier_Name
+                    {wch: 18}, // Category
+                    {wch: 12}, // Amount_RM
+                    {wch: 15}, // Payment_Status
+                    {wch: 12}, // Days_to_Pay
+                    {wch: 18}  // Department
+                ];
+                
+                XLSX.utils.book_append_sheet(wb, ws, 'InvoiceData');
+                XLSX.writeFile(wb, 'Invoice_Template_Sample.xlsx');
+                
+                console.log('✅ Template downloaded');
+                
+            } catch(err) {
+                console.error('❌ Template download error:', err);
+                alert('❌ Error downloading template: ' + err.message);
+            }
+        }
+        
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+        function showError(message) {
+            console.error('❌', message);
+            alert('❌ ' + message);
+            
+            const fileInfo = document.getElementById('fileInfo');
+            if (fileInfo) {
+                fileInfo.innerHTML = `<div class="alert alert-error">❌ ${message}</div>`;
+            }
+        }
+        
+        console.log('✅ All functions loaded successfully');
+    </script>
+</body>
+</html>
